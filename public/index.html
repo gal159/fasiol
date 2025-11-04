@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fasiolas – multiplayer su faze 2</title>
+<style>
+    :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --panel-border: #334155;
+        --text-main: #f8fafc;
+        --text-dim: #94a3b8;
+        --accent: #38bdf8;
+        --danger: #ef4444;
+        --radius-lg: 1rem;
+        --radius-sm: .5rem;
+        --gap: 1rem;
+        --font-stack: system-ui, -apple-system, BlinkMacSystemFont, "Inter", "Roboto", "Segoe UI", sans-serif;
+    }
+
+    body {
+        background-color: var(--bg);
+        color: var(--text-main);
+        font-family: var(--font-stack);
+        margin: 0;
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        box-sizing: border-box;
+    }
+
+    #joinScreen {
+        max-width: 400px;
+        width: 100%;
+        background-color: var(--panel);
+        border: 2px solid var(--panel-border);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 30px 60px rgba(0,0,0,.9);
+        padding: 1rem 1.25rem 1.5rem;
+        display: none;
+    }
+    #joinScreen h1 {
+        margin: 0 0 .5rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-main);
+        text-align: center;
+    }
+    #joinScreen .desc {
+        font-size: .8rem;
+        color: var(--text-dim);
+        line-height: 1.4;
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+    #joinBtns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        justify-content: center;
+    }
+    .joinBtn {
+        appearance: none;
+        cursor: pointer;
+        border-radius: .5rem;
+        border: 1px solid var(--panel-border);
+        background-color: rgba(51,65,85,.6);
+        color: var(--text-main);
+        font-size: .8rem;
+        line-height: 1.2;
+        font-weight: 500;
+        padding: .6rem .75rem;
+        min-width: 120px;
+        text-align: center;
+    }
+
+    #gameWrapper {
+        display: none;
+        width: 100%;
+        max-width: 1100px;
+    }
+
+    #game {
+        display: grid;
+        grid-template-areas:
+          ".    top    ."
+          "left center right"
+          ".    bottom .";
+        grid-template-columns: 1fr auto 1fr;
+        grid-template-rows: auto auto auto;
+        gap: var(--gap);
+        position: relative;
+        width: 100%;
+    }
+
+    .player {
+        background-color: var(--panel);
+        border: 2px solid var(--panel-border);
+        border-radius: var(--radius-lg);
+        min-width: 200px;
+        padding: .75rem 1rem;
+        box-shadow: 0 20px 40px rgba(0,0,0,.6);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        user-select: none;
+    }
+
+    .player.current {
+        border-color: var(--accent);
+        box-shadow: 0 0 20px rgba(56,189,248,.5);
+    }
+
+    .player.youAreHere {
+        outline: 2px solid rgba(56,189,248,.8);
+        box-shadow: 0 0 30px rgba(56,189,248,.6);
+    }
+
+    .player.dropTargetHint {
+        outline: 2px solid rgba(56,189,248,.4);
+        box-shadow: 0 0 16px rgba(56,189,248,.4);
+    }
+
+    .cheatBadge {
+        position: absolute;
+        top: .5rem;
+        right: .5rem;
+        border-radius: var(--radius-sm);
+        font-size: .6rem;
+        line-height: 1.2;
+        font-weight: 600;
+        padding: .25rem .4rem;
+        box-shadow: 0 0 12px rgba(0,0,0,.6);
+        user-select: none;
+    }
+    .cheatBadge.active {
+        background-color: rgba(239,68,68,.15);
+        border: 1px solid var(--danger);
+        color: #fff;
+        box-shadow: 0 0 12px rgba(239,68,68,.6);
+        cursor: pointer;
+    }
+    .cheatBadge.inactive {
+        background-color: rgba(148,163,184,.15);
+        border: 1px solid rgba(148,163,184,.4);
+        color: var(--text-dim);
+        cursor: default;
+    }
+
+    .player h2 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-main);
+        display: flex;
+        align-items: baseline;
+        gap: .5rem;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .player h2 .tag {
+        font-size: .7rem;
+        font-weight: 500;
+        color: var(--accent);
+        background-color: rgba(56,189,248,.15);
+        border: 1px solid rgba(56,189,248,.4);
+        padding: .1rem .4rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .player h2 .youTag {
+        font-size: .7rem;
+        font-weight: 500;
+        color: #fff;
+        background-color: rgba(56,189,248,.4);
+        border: 1px solid rgba(56,189,248,.7);
+        padding: .1rem .4rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .player h2 .muteTag {
+        font-size: .7rem;
+        font-weight: 500;
+        color: #fff;
+        background-color: rgba(239,68,68,.3);
+        border: 1px solid rgba(239,68,68,.6);
+        padding: .1rem .4rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .player .pileInfo {
+        font-size: .8rem;
+        color: var(--text-dim);
+        margin-top: .25rem;
+        margin-bottom: .5rem;
+        text-align: center;
+    }
+
+    .playerHandRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem;
+        justify-content: center;
+        margin-bottom: .5rem;
+    }
+
+    .miniCard {
+        background-color: #fff;
+        color: #000;
+        border-radius: .4rem;
+        border: 2px solid #000;
+        width: 36px;
+        height: 54px;
+        font-weight: 600;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.1;
+        text-align: center;
+        box-shadow: 0 4px 10px rgba(0,0,0,.8);
+        font-size: .6rem;
+        cursor: default;
+        user-select: none;
+    }
+    .miniCard .rank { font-size: .6rem; line-height: 1.1; }
+    .miniCard .suit { font-size: .55rem; line-height: 1.1; }
+    .miniCard.clickable { cursor: pointer; box-shadow: 0 0 12px rgba(56,189,248,.6); border-color: var(--accent); }
+
+    .cardPreview {
+        background-color: #fff; color: #000; border-radius: .5rem; border: 2px solid #000;
+        width: 60px; height: 90px; font-weight: 600; font-family: "Segoe UI", system-ui, sans-serif;
+        display: flex; align-items: center; justify-content: center; flex-direction: column;
+        line-height: 1.1; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,.8); user-select: none;
+    }
+    .cardPreview .rank { font-size: 1rem; }
+    .cardPreview .suit { font-size: .9rem; }
+    .cardPreview.dropHover { outline: 2px solid rgba(56,189,248,.8); box-shadow: 0 0 20px rgba(56,189,248,.8); }
+
+    .player-0 { grid-area: top; }
+    .player-1 { grid-area: right; justify-self: flex-start; }
+    .player-2 { grid-area: bottom; }
+    .player-3 { grid-area: left; justify-self: flex-end; }
+
+    #centerArea {
+        grid-area: center; background-color: var(--panel); border: 2px solid var(--panel-border);
+        border-radius: var(--radius-lg); min-width: 260px; max-width: 360px; padding: 1rem 1rem 6rem;
+        box-shadow: 0 20px 40px rgba(0,0,0,.6); position: relative; display: flex; flex-direction: column; align-items: stretch;
+    }
+
+    .deckAndDrawn { display: flex; align-items: flex-start; justify-content: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .stackInfo { text-align: center; font-size: .8rem; color: var(--text-dim); margin-top: .25rem; }
+
+    .fauxCardBack {
+        width: 60px; height: 90px; border-radius: .5rem;
+        background: repeating-linear-gradient(45deg,#1e40af 0px,#1e40af 4px,#60a5fa 4px,#60a5fa 8px);
+        border: 2px solid #0a0a0a; box-shadow: 0 8px 20px rgba(0,0,0,.8);
+        display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: .8rem; line-height: 1.1; text-align: center; font-family: "Segoe UI", system-ui, sans-serif; user-select: none;
+    }
+    .fauxCardBack.drawAllowed { cursor: pointer; outline: 2px solid rgba(56,189,248,.4); box-shadow: 0 0 16px rgba(56,189,248,.4); }
+
+    .drawnCardDraggable {
+        background-color: #fff; color: #000; border-radius: .5rem; border: 2px solid #000;
+        width: 60px; height: 90px; font-weight: 600; font-family: "Segoe UI", system-ui, sans-serif;
+        display: flex; align-items: center; justify-content: center; flex-direction: column; line-height: 1.1; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,.8); cursor: grab; user-select: none;
+    }
+    .drawnCardDraggable:active { cursor: grabbing; }
+    .drawnCardDraggable .rank { font-size: 1rem; }
+    .drawnCardDraggable .suit { font-size: .9rem; }
+
+    #actionArea { background-color: rgba(15,23,42,.5); border: 1px solid var(--panel-border); border-radius: var(--radius-sm); padding: .75rem; min-height: 120px; display: flex; flex-direction: column; gap: .75rem; }
+    #actionTitle { font-size: .9rem; color: var(--text-main); font-weight: 600; line-height: 1.3; min-height: 3em; }
+    #buttonRow { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 2em; }
+    .smallBtn { appearance: none; cursor: pointer; border-radius: .5rem; border: 1px solid var(--panel-border); background-color: rgba(51,65,85,.6); color: var(--text-main); font-size: .8rem; line-height: 1.2; font-weight: 500; padding: .5rem .75rem; }
+
+    #logAreaWrapper {
+        position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--panel-border);
+        background-color: rgba(15,23,42,.8); border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        max-height: 6rem; overflow-y: auto; font-size: .7rem; line-height: 1.4; padding: .5rem .75rem; color: var(--text-dim);
+    }
+    #logAreaWrapper strong { color: var(--text-main); font-weight: 600; }
+
+    #penaltyOverlayOuter {
+        position: fixed; inset: 0; background-color: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 9999;
+    }
+    #penaltyOverlayInner {
+        background-color: var(--panel); border: 2px solid var(--panel-border); border-radius: var(--radius-lg);
+        box-shadow: 0 30px 60px rgba(0,0,0,.9); max-width: 320px; width: 100%; padding: 1rem 1rem 1.25rem;
+        color: var(--text-main); font-size: .9rem; line-height: 1.4; text-align: center;
+    }
+    #penaltyTitle { font-weight: 600; font-size: .95rem; margin-bottom: .5rem; color: var(--accent); }
+    #penaltyDesc { font-size: .8rem; color: var(--text-dim); margin-bottom: .75rem; line-height: 1.4; }
+    #penaltyCardsRow { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-bottom: .75rem; min-height: 4rem; }
+    #penaltyInfoFooter { font-size: .7rem; color: var(--text-dim); line-height: 1.3; }
+    .miniCard.choiceCard { cursor: pointer; box-shadow: 0 0 12px rgba(56,189,248,.6); border-color: var(--accent); }
+
+    .tableRow { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+
+    @media (max-width: 800px) {
+        #game { grid-template-areas: "top" "center" "right" "bottom" "left"; grid-template-columns: 1fr; grid-template-rows: auto; }
+        .player-1, .player-3 { justify-self: stretch; }
+        .player { min-width: 0; }
+        #centerArea { order: 99; max-width: 100%; }
+    }
+</style>
+</head>
+<body>
+
+<!-- Prisijungimas -->
+<div id="joinScreen">
+    <h1>Fasiolas (lokalus testas)</h1>
+    <div class="desc">
+        Atidaryk šį puslapį keliuose languose (normalus ir inkognito).
+        Viename lange paspausk „Pradėti naują žaidimą“.
+        Kituose pasirink „Prisijungti kaip Žaidėjas X“.
+    </div>
+    <div style="text-align:center;margin-bottom:1rem;">
+        <input id="playerNameInput"
+            type="text"
+            placeholder="Įvesk savo vardą"
+            maxlength="20"
+            style="width:90%;padding:.5rem;border-radius:.4rem;border:1px solid var(--panel-border);
+                    background-color:rgba(51,65,85,.4);color:var(--text-main);text-align:center;">
+    </div>
+    <div id="joinBtns">
+        <button class="joinBtn" onclick="hostNewGame()">Pradėti naują žaidimą</button>
+        <button class="joinBtn" onclick="joinAsPlayer(0)">Prisijungti kaip Žaidėjas 1</button>
+        <button class="joinBtn" onclick="joinAsPlayer(1)">Prisijungti kaip Žaidėjas 2</button>
+        <button class="joinBtn" onclick="joinAsPlayer(2)">Prisijungti kaip Žaidėjas 3</button>
+        <button class="joinBtn" onclick="joinAsPlayer(3)">Prisijungti kaip Žaidėjas 4</button>
+    </div>
+</div>
+
+<!-- Žaidimas -->
+<div id="gameWrapper">
+    <div style="text-align:center;font-size:.8rem;color:var(--text-dim);margin-bottom:.5rem;">
+        Tu esi: <span id="whoAmI" style="color:var(--accent);font-weight:600;"></span>
+    </div>
+
+    <div id="game">
+        <div class="player player-0" id="player-0"></div>
+        <div class="player player-1" id="player-1"></div>
+        <div class="player player-2" id="player-2"></div>
+        <div class="player player-3" id="player-3"></div>
+
+        <div id="centerArea">
+            <div class="deckAndDrawn" id="deckAndDrawn"></div>
+
+            <div id="actionArea">
+                <div id="actionTitle"></div>
+                <div id="buttonRow"></div>
+            </div>
+
+            <div id="logAreaWrapper"><div id="logArea"></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- BAUDOS MODALAS (pirmos fazės) -->
+<div id="penaltyOverlayOuter">
+    <div id="penaltyOverlayInner">
+        <div id="penaltyTitle"></div>
+        <div id="penaltyDesc"></div>
+        <div id="penaltyCardsRow"></div>
+        <div id="penaltyInfoFooter"></div>
+    </div>
+</div>
+
+<script>
+/* ===== BŪTINOS KONSTANTOS (MINIMALUS PRIDĖJIMAS) ===== */
+const RANK_NAMES = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+const SUIT_NAMES = ["♠","♥","♦","♣"]; // 0..3
+let myPlayerName = "";
+
+/* ============================
+   MULTIPLAYER SYNC (WebSocket versija)
+   ============================ */
+
+// prisijungimas prie serverio per WebSocket
+const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+
+let myPlayerIndex = null;
+
+// Bendras state
+let gameState = {
+    players: [],
+    deck: [],
+    currentPlayer: 0,
+
+    drawnCard: null,          // fazė 1
+    phase: "preDrawOrTop",    // fazė 1 sub-fazė
+    mainStage: "phase1",      // "phase1" | "phase2" | "phase2Over"
+
+    topMoveUsedThisCycle: false,
+
+    cheatWindowOpen: false,
+    cheaterIndex: null,
+
+    penalty: {
+        active: false,
+        cheater: null,
+        caller: null,
+        donors: [],
+        step: 0,
+        collected: 0
+    },
+
+    lastActionMsg: "",
+    log: [],
+
+    // fazė 2
+    trumpSuit: null,
+    trickCards: [],
+    discardPile: [],
+    loserIdx: null,
+    lastNonSpadeDrawnCard: null,
+
+    version: 0
+};
+
+// kai WebSocket prisijungia
+ws.onopen = () => {
+    console.log("✅ Prisijungta prie WebSocket serverio");
+    // NAUJA: paprašom serverio paskutinės būsenos
+    ws.send(JSON.stringify({ type: "requestState" }));
+    // jei jau pasirinktas slotas – patvirtinam savo rolę
+    if (myPlayerIndex !== null) {
+        ws.send(JSON.stringify({ type: "join", playerIndex: myPlayerIndex }));
+    }
+};
+
+// kai gaunam duomenų iš serverio
+ws.onmessage = (event) => {
+    try {
+        const msg = JSON.parse(event.data);
+
+        if (msg.type === "stateUpdate") {
+            if (!msg.state) return;
+            if (msg.state.version > gameState.version) {
+                gameState = msg.state;
+                renderAll();
+            }
+        }
+
+        if (msg.type === "roleConfirmed") {
+            if (typeof msg.playerIndex === "number") {
+                myPlayerIndex = msg.playerIndex;
+                renderAll();
+            }
+        }
+
+    } catch (err) {
+        console.error("❌ Klaida apdorojant ws.onmessage:", err);
+    }
+};
+
+// Siunčiam visiems atnaujintą žaidimo būseną
+function broadcastState() {
+    if (ws.readyState === WebSocket.OPEN) {
+        const snapshot = structuredClone(gameState);
+        ws.send(JSON.stringify({ type: "stateUpdate", state: snapshot }));
+    } else {
+        console.warn("⚠️ WebSocket nėra OPEN, negaliu siųsti state");
+    }
+}
+
+// Pasakyti serveriui kas mes (pvz. prisijungiant)
+function announceRole() {
+    if (ws.readyState === WebSocket.OPEN && myPlayerIndex !== null) {
+        ws.send(JSON.stringify({ type: "join", playerIndex: myPlayerIndex }));
+    }
+}
+
+/* ============================
+   BENDRI UTIL
+   ============================ */
+function createDeck(){ const d=[]; for(let i=0;i<52;i++) d.push(i); return d; }
+function shuffle(array){ for(let i=array.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [array[i],array[j]]=[array[j],array[i]]; } }
+function getRank(cardId){ return Math.floor(cardId/4); }
+function getSuit(cardId){ return cardId % 4; }
+function cardToString(cardId){ const r=getRank(cardId); const s=getSuit(cardId); return RANK_NAMES[r]+SUIT_NAMES[s]; }
+function isPlusOneCyclic(cardRank, baseRank){ return cardRank === (baseRank + 1) % 13; }
+function topCardOfPlayer(playerIndex){ const pile=gameState.players[playerIndex]?.pile; if(!pile||pile.length===0) return null; return pile[pile.length-1]; }
+function cardMatchesAnyPilePlusOne(cardId){
+    const r=getRank(cardId);
+    for(let i=0;i<gameState.players.length;i++){
+        const top=topCardOfPlayer(i); if(top==null) continue;
+        const topRank=getRank(top);
+        if(isPlusOneCyclic(r, topRank)) return true;
+    }
+    return false;
+}
+function getLegalTargetsForCard(cardId, actingPlayerIdx){
+    const myRank=getRank(cardId), targets=[];
+    for(let i=0;i<gameState.players.length;i++){
+        if(i===actingPlayerIdx) continue;
+        const top=topCardOfPlayer(i); if(top==null) continue;
+        const topRank=getRank(top);
+        if(isPlusOneCyclic(myRank, topRank)) targets.push(i);
+    }
+    return targets;
+}
+function getLegalTopMoveTargets(playerIdx){
+    const myTop=topCardOfPlayer(playerIdx); if(myTop==null) return [];
+    const myRank=getRank(myTop), out=[];
+    for(let i=0;i<gameState.players.length;i++){
+        if(i===playerIdx) continue;
+        const top=topCardOfPlayer(i); if(top==null) continue;
+        const topRank=getRank(top);
+        if(isPlusOneCyclic(myRank, topRank)) out.push(i);
+    }
+    return out;
+}
+function hasLegalTopMove(playerIdx){ return getLegalTopMoveTargets(playerIdx).length>0; }
+function lowestRankPlayerIdx(){
+    let bestIdx=0, bestRank=getRank(topCardOfPlayer(0));
+    for(let i=1;i<gameState.players.length;i++){
+        const r=getRank(topCardOfPlayer(i));
+        if(r<bestRank){ bestRank=r; bestIdx=i; }
+    }
+    return bestIdx;
+}
+function logMsg(text){ gameState.log.push(text); if(gameState.log.length>120) gameState.log.shift(); }
+
+/* ============================
+   FAZĖ 1: BAUDA
+   ============================ */
+function startPenaltyFlow(cheaterIdx, callerIdx){
+    const donors=[];
+    for(let i=0;i<gameState.players.length;i++){
+        if(i===cheaterIdx) continue;
+        if(gameState.players[i].pile.length>1) donors.push(i);
+    }
+    gameState.penalty={active:true, cheater:cheaterIdx, caller:callerIdx, donors, step:0, collected:0};
+    gameState.cheatWindowOpen=false; gameState.cheaterIndex=null;
+    gameState.version++; broadcastState(); renderAll();
+}
+function penaltySelectCard(cardIdx){
+    const donorIdx=gameState.penalty.donors[gameState.penalty.step];
+    if(myPlayerIndex!==donorIdx) return;
+    const cheaterIdx=gameState.penalty.cheater;
+    const donorPile=gameState.players[donorIdx].pile;
+    if(cardIdx<0||cardIdx>=donorPile.length) return;
+    if(cardIdx===donorPile.length-1) return;
+    const givenCard=donorPile.splice(cardIdx,1)[0];
+    const cheaterPile=gameState.players[cheaterIdx].pile;
+    const insertPos=Math.max(cheaterPile.length-1,0);
+    cheaterPile.splice(insertPos,0,givenCard);
+    gameState.penalty.collected++; advancePenaltyStep();
+}
+function advancePenaltyStep(){
+    gameState.penalty.step++;
+    if(gameState.penalty.step>=gameState.penalty.donors.length){
+        const cheatName=gameState.players[gameState.penalty.cheater].name;
+        const callerName=gameState.players[gameState.penalty.caller].name;
+        const cnt=gameState.penalty.collected;
+        logMsg("🟥 Bauda! "+cheatName+" gavo "+cnt+" kortų iš kitų. (Iškvietė: "+callerName+")");
+        gameState.lastActionMsg="Bauda pritaikyta prieš "+cheatName+". Kaltintojas: "+callerName+".";
+        gameState.penalty.active=false;
+    }
+    gameState.version++; broadcastState(); renderAll();
+}
+function skipIfDonorCannotGive(){
+    if(!gameState.penalty.active) return false;
+    const donors=gameState.penalty.donors, step=gameState.penalty.step;
+    if(step>=donors.length) return false;
+    const donorIdx=donors[step], pile=gameState.players[donorIdx].pile;
+    if(!pile||pile.length<=1){
+        gameState.penalty.step++; gameState.version++; broadcastState(); renderAll(); return true;
+    }
+    return false;
+}
+function tryCallFoul(callerIdx, targetIdx){
+    if(gameState.mainStage!=="phase1") return;
+    if(gameState.penalty.active){ logMsg("Bauda jau vykdoma, palaukite kol ji bus užbaigta."); gameState.version++; broadcastState(); renderAll(); return; }
+    const caller=gameState.players[callerIdx];
+    if(!caller.canCallFoul){ logMsg(caller.name+" bandė šaukti baudą, bet jam jau draudžiama tai daryti."); gameState.version++; broadcastState(); renderAll(); return; }
+    const foulIsValid=gameState.cheatWindowOpen && gameState.cheaterIndex===targetIdx;
+    if(!foulIsValid){ caller.canCallFoul=false; logMsg("❌ Melagingas kaltinimas! "+caller.name+" nuo šiol nebegali šaukti baudų."); gameState.version++; broadcastState(); renderAll(); return; }
+    startPenaltyFlow(targetIdx, callerIdx);
+}
+
+/* ============================
+   FAZĖ 1: FLOW
+   ============================ */
+function beginGame(playerCount=4){
+    gameState.deck=createDeck(); shuffle(gameState.deck);
+    gameState.players=[];
+    for(let i=0;i<playerCount;i++){
+        const firstCard=gameState.deck.pop();
+        gameState.players.push({ name:"Žaidėjas "+(i+1), pile:[firstCard], canCallFoul:true });
+    }
+    gameState.currentPlayer=lowestRankPlayerIdx();
+    gameState.drawnCard=null; gameState.phase="preDrawOrTop"; gameState.mainStage="phase1";
+    gameState.topMoveUsedThisCycle=false;
+    gameState.cheatWindowOpen=false; gameState.cheaterIndex=null;
+    gameState.penalty={active:false, cheater:null, caller:null, donors:[], step:0, collected:0};
+    gameState.trumpSuit=null; gameState.trickCards=[]; gameState.discardPile=[]; gameState.loserIdx=null; gameState.lastNonSpadeDrawnCard=null;
+    gameState.lastActionMsg=""; gameState.log=[];
+    logMsg("Žaidimas pradėtas. Pirmas eina "+gameState.players[gameState.currentPlayer].name+".");
+    gameState.version++; broadcastState(); renderAll();
+}
+function enterPreDrawOrTop(newPlayerIdx=null){
+    if(newPlayerIdx!==null) gameState.currentPlayer=newPlayerIdx;
+    if(gameState.deck.length===0){ finishPhase1(); return; }
+    gameState.phase="preDrawOrTop"; gameState.drawnCard=null; gameState.topMoveUsedThisCycle=false;
+    gameState.version++; broadcastState(); renderAll();
+}
+function drawFromDeck(){
+    if(gameState.mainStage!=="phase1") return;
+    if(gameState.penalty.active) return;
+    if(myPlayerIndex!==gameState.currentPlayer) return;
+    if(gameState.phase!=="preDrawOrTop") return;
+    const actor=gameState.currentPlayer;
+
+    if(gameState.cheatWindowOpen && gameState.cheaterIndex!==actor){ gameState.cheatWindowOpen=false; gameState.cheaterIndex=null; }
+
+    const hadLegalTop=hasLegalTopMove(actor);
+    if(hadLegalTop){
+        logMsg("⚠ Galimas sukčiavimas! "+gameState.players[actor].name+" traukė iš kaladės, nors galėjo pirma dėti savo viršūnės kortą (-as) ant kito žaidėjo.");
+        gameState.cheatWindowOpen=true; gameState.cheaterIndex=actor;
+    }
+
+    if(gameState.deck.length===0){ finishPhase1(); return; }
+    gameState.drawnCard=gameState.deck.pop();
+    if(getSuit(gameState.drawnCard)!==0){ gameState.lastNonSpadeDrawnCard=gameState.drawnCard; }
+    gameState.phase="awaitPlacement";
+    gameState.lastActionMsg=gameState.players[actor].name+" traukia kortą "+cardToString(gameState.drawnCard);
+    logMsg(gameState.lastActionMsg);
+    gameState.version++; broadcastState(); renderAll();
+}
+function placeDrawnCardOnTarget(targetIdx){
+    if(gameState.mainStage!=="phase1") return;
+    if(gameState.penalty.active) return;
+    if(myPlayerIndex!==gameState.currentPlayer) return;
+    if(gameState.phase!=="awaitPlacement") return;
+
+    const actor=gameState.currentPlayer;
+    const card=gameState.drawnCard; if(card==null) return;
+
+    if(gameState.cheatWindowOpen && gameState.cheaterIndex!==actor){ gameState.cheatWindowOpen=false; gameState.cheaterIndex=null; }
+
+    const cardWasFittingSomeone=cardMatchesAnyPilePlusOne(card);
+    const legalTargetsOtherPlayers=getLegalTargetsForCard(card, actor);
+
+    gameState.players[targetIdx].pile.push(card);
+    gameState.lastActionMsg=gameState.players[actor].name+" padėjo "+cardToString(card)+" ant "+gameState.players[targetIdx].name+".";
+    logMsg(gameState.lastActionMsg);
+
+    let cheated=false;
+    if(legalTargetsOtherPlayers.length>0){
+        if(!legalTargetsOtherPlayers.includes(targetIdx)) cheated=true;
+    } else {
+        if(targetIdx!==actor) cheated=true;
+    }
+    if(cheated){
+        logMsg("⚠ Galimas sukčiavimas! Galima šaukti baudą prieš "+gameState.players[actor].name+".");
+        gameState.cheatWindowOpen=true; gameState.cheaterIndex=actor;
+    }
+
+    gameState.drawnCard=null;
+
+    if(cardWasFittingSomeone){
+        enterPreDrawOrTop(gameState.currentPlayer);
+    } else {
+        const nextP=(gameState.currentPlayer+1)%gameState.players.length;
+        enterPreDrawOrTop(nextP);
+    }
+}
+function placeTopCardOnTarget(srcIdx, targetIdx){
+    if(gameState.mainStage!=="phase1") return;
+    if(gameState.penalty.active) return;
+    if(myPlayerIndex!==gameState.currentPlayer) return;
+    if(srcIdx!==gameState.currentPlayer) return;
+    if(gameState.phase!=="preDrawOrTop") return;
+
+    const actor=srcIdx;
+    if(gameState.cheatWindowOpen && gameState.cheaterIndex!==actor){ gameState.cheatWindowOpen=false; gameState.cheaterIndex=null; }
+
+    const pile=gameState.players[actor].pile;
+    if(!pile||pile.length===0) return;
+
+    const movedCard=pile[pile.length-1];
+    const legalTargets=getLegalTopMoveTargets(actor);
+
+    pile.pop();
+    gameState.players[targetIdx].pile.push(movedCard);
+
+    gameState.lastActionMsg=gameState.players[actor].name+" užmetė savo viršūnės kortą "+cardToString(movedCard)+" ant "+gameState.players[targetIdx].name+" prieš traukiant.";
+    logMsg(gameState.lastActionMsg);
+
+    let cheated=false;
+    if(legalTargets.length>0){
+        if(!legalTargets.includes(targetIdx)) cheated=true;
+    } else cheated=true;
+
+    if(targetIdx===actor) cheated=true;
+
+    if(cheated){
+        logMsg("⚠ Galimas sukčiavimas! Galima šaukti baudą prieš "+gameState.players[actor].name+".");
+        gameState.cheatWindowOpen=true; gameState.cheaterIndex=actor;
+    }
+
+    gameState.version++; broadcastState(); renderAll();
+}
+function finishPhase1(){
+    gameState.phase="gameOver"; gameState.drawnCard=null; gameState.cheatWindowOpen=false; gameState.cheaterIndex=null; gameState.penalty.active=false;
+    logMsg("🟩 Kaladė baigėsi. Pirma fazė baigta.");
+    gameState.version++; broadcastState(); renderAll();
+}
+
+/* ============================
+   FAZĖ 2: TAISYKLĖS
+   ============================ */
+function findNineSpadesOwner(){
+    for(let i=0;i<gameState.players.length;i++){
+        const pile=gameState.players[i].pile;
+        for(const c of pile){
+            if(getSuit(c)===0 && RANK_NAMES[getRank(c)]==="9") return i;
+        }
+    }
+    return null;
+}
+function enterPhase2(){
+    if(gameState.lastNonSpadeDrawnCard!=null){
+        gameState.trumpSuit=getSuit(gameState.lastNonSpadeDrawnCard);
+    } else {
+        gameState.trumpSuit=null;
+    }
+    const nineSpadesOwner=findNineSpadesOwner();
+    if(nineSpadesOwner!==null){ gameState.currentPlayer=nineSpadesOwner; }
+
+    gameState.penalty.active=false; gameState.cheatWindowOpen=false; gameState.cheaterIndex=null;
+    gameState.trickCards=[]; gameState.discardPile=[]; gameState.loserIdx=null;
+    gameState.mainStage="phase2";
+
+    logMsg("➡ Fazė 2 prasidėjo. Kozeris: "+(gameState.trumpSuit!==null?SUIT_NAMES[gameState.trumpSuit]:"nėra")+". Pradeda "+gameState.players[gameState.currentPlayer].name+".");
+    gameState.version++; broadcastState(); renderAll();
+}
+function isCardLegalInPhase2(cardId, playerIdx){
+    const trickLen=gameState.trickCards.length, trump=gameState.trumpSuit;
+    const cSuit=getSuit(cardId), cRank=getRank(cardId);
+    if(trickLen===0) return true;
+    const lastCard=gameState.trickCards[trickLen-1].card;
+    const lastSuit=getSuit(lastCard), lastRank=getRank(lastCard);
+    if(trump!==null && lastSuit===trump){
+        if(cSuit===trump && cRank>lastRank) return true;
+        return false;
+    }
+    if(cSuit===lastSuit && cRank>lastRank) return true;
+    if(trump!==null && cSuit===trump){
+        const lastIsSpade=(lastSuit===0), trumpIsSpade=(trump===0);
+        if(lastIsSpade && !trumpIsSpade) return false;
+        return true;
+    }
+    return false;
+}
+function canPlayerPlayAnyLegalCard(pIdx){
+    const pile=gameState.players[pIdx].pile;
+    for(let i=0;i<pile.length;i++) if(isCardLegalInPhase2(pile[i], pIdx)) return true;
+    return false;
+}
+function afterCardPlayedPhase2(playerIdx, playedCard){
+    if(gameState.trickCards.length===gameState.players.length){
+        for(const tc of gameState.trickCards) gameState.discardPile.push(tc.card);
+        gameState.currentPlayer=playerIdx; gameState.trickCards=[];
+        logMsg("🔄 Ratas baigtas. Naują ratą pradeda "+gameState.players[playerIdx].name+".");
+    } else {
+        gameState.currentPlayer=(gameState.currentPlayer+1)%gameState.players.length;
+    }
+    checkPhase2End();
+    gameState.version++; broadcastState(); renderAll();
+}
+function phase2PlayCard(cardIdx){
+    if(gameState.mainStage!=="phase2") return;
+    if(myPlayerIndex!==gameState.currentPlayer) return;
+    const pile=gameState.players[myPlayerIndex].pile;
+    if(cardIdx<0||cardIdx>=pile.length) return;
+    const cardId=pile[cardIdx];
+    if(!isCardLegalInPhase2(cardId, myPlayerIndex)) return;
+    pile.splice(cardIdx,1);
+    gameState.trickCards.push({ player: myPlayerIndex, card: cardId });
+    logMsg(gameState.players[myPlayerIndex].name+" padėjo "+cardToString(cardId)+" ant stalo.");
+    afterCardPlayedPhase2(myPlayerIndex, cardId);
+}
+function phase2ForceBottomPlay() {
+    if (gameState.mainStage !== "phase2") return;
+    if (myPlayerIndex !== gameState.currentPlayer) return;
+
+    const pile = gameState.players[myPlayerIndex].pile;
+    if (pile.length === 0) return;
+
+    // jei stalas tuščias — negali imti
+    if (gameState.trickCards.length === 0) {
+        logMsg("⚠ Stalas tuščias — negali imti kortos.");
+        gameState.version++; broadcastState(); renderAll();
+        return;
+    }
+
+    // paimame seniausią padėtą kortą (iš priekio)
+    const taken = gameState.trickCards.shift();
+    pile.unshift(taken.card);
+
+    logMsg(gameState.players[myPlayerIndex].name + 
+           " neturėjo legalaus ėjimo ir paėmė apatinę kortą " + 
+           cardToString(taken.card) + " nuo stalo.");
+
+    // ✅ PERLEIDŽIAM EILĘ
+    gameState.currentPlayer = (gameState.currentPlayer + 1) % gameState.players.length;
+
+    // Jei uždėjimų stalas ištuštėja (teoriškai neturėtų, bet saugiklis)
+    if (gameState.trickCards.length === 0) {
+        logMsg("Stalas ištuštėjo — naują ratą pradeda " + gameState.players[gameState.currentPlayer].name);
+    }
+
+    checkPhase2End();
+    gameState.version++; broadcastState(); renderAll();
+}
+
+function checkPhase2End(){
+    const playersWithCards=[];
+    for(let i=0;i<gameState.players.length;i++){
+        if(gameState.players[i].pile.length>0) playersWithCards.push(i);
+    }
+    if(playersWithCards.length===1){
+        const loser=playersWithCards[0];
+        gameState.loserIdx=loser; gameState.mainStage="phase2Over";
+        logMsg("❗Žaidimas baigtas. Pralaimėtojas: "+gameState.players[loser].name+".");
+    }
+}
+
+/* ============================
+   DRAG & DROP (tik fazė 1)
+   ============================ */
+let dragSource={ kind:null, playerIdx:null };
+function handleDragStartDrawn(ev){
+    if(gameState.mainStage!=="phase1"){ ev.preventDefault(); return; }
+    if(gameState.penalty.active){ ev.preventDefault(); return; }
+    if(myPlayerIndex!==gameState.currentPlayer){ ev.preventDefault(); return; }
+    if(gameState.phase!=="awaitPlacement") return;
+    if(gameState.drawnCard==null) return;
+    dragSource.kind='drawn'; dragSource.playerIdx=gameState.currentPlayer;
+    ev.dataTransfer.setData("text/plain", String(gameState.drawnCard));
+}
+function handleDragStartFromTop(ev, playerIdx){
+    if(gameState.mainStage!=="phase1"){ ev.preventDefault(); return; }
+    if(gameState.penalty.active){ ev.preventDefault(); return; }
+    if(myPlayerIndex!==gameState.currentPlayer){ ev.preventDefault(); return; }
+    if(gameState.phase!=="preDrawOrTop") return;
+    if(playerIdx!==gameState.currentPlayer) return;
+    if(gameState.topMoveUsedThisCycle) return;
+    const pile=gameState.players[playerIdx].pile; if(!pile||pile.length===0) return;
+    dragSource.kind='top'; dragSource.playerIdx=playerIdx;
+    const card=pile[pile.length-1]; ev.dataTransfer.setData("text/plain", String(card));
+}
+function handleDragEnd(ev){
+    for(let i=0;i<gameState.players.length;i++){
+        const cardEl=document.querySelector(`#player-${i} .cardPreview`);
+        if(cardEl){ cardEl.classList.remove("dropHover"); }
+    }
+    dragSource.kind=null; dragSource.playerIdx=null;
+}
+function handleDragOver(ev){
+    if(gameState.mainStage!=="phase1") return;
+    if(gameState.penalty.active) return;
+    ev.preventDefault();
+    ev.currentTarget.classList.add("dropHover");
+}
+function handleDragLeave(ev){ ev.currentTarget.classList.remove("dropHover"); }
+function handleDrop(ev, targetIdx){
+    if(gameState.mainStage!=="phase1") return;
+    if(gameState.penalty.active) return;
+    if(myPlayerIndex!==gameState.currentPlayer) return;
+    ev.preventDefault(); ev.currentTarget.classList.remove("dropHover");
+    if(dragSource.kind==='drawn'){ placeDrawnCardOnTarget(targetIdx); }
+    else if(dragSource.kind==='top'){ placeTopCardOnTarget(dragSource.playerIdx, targetIdx); }
+    dragSource.kind=null; dragSource.playerIdx=null;
+}
+
+/* ============================
+   RENDER
+   ============================ */
+function renderAll(){
+    const who=document.getElementById("whoAmI");
+    who.textContent = myPlayerIndex===null ? "(neprijungta)"
+        : (gameState.players[myPlayerIndex] ? gameState.players[myPlayerIndex].name : "Žaidėjas "+(myPlayerIndex+1));
+    renderPlayers(); renderCenter(); renderLog(); renderPenaltyOverlay();
+}
+function renderPlayers(){
+    const current=gameState.currentPlayer;
+    const isPhase1=(gameState.mainStage==="phase1");
+    const isPhase2=(gameState.mainStage==="phase2"||gameState.mainStage==="phase2Over");
+    const globalDropNow=(isPhase1 && !gameState.penalty.active) &&
+        ((gameState.phase==="awaitPlacement" && gameState.drawnCard!==null) ||
+         (gameState.phase==="preDrawOrTop" && gameState.phase!=="gameOver"));
+
+    for(let i=0;i<gameState.players.length;i++){
+        const p=gameState.players[i];
+        const el=document.getElementById("player-"+i);
+        if(!el) continue;
+        if(!p){ el.innerHTML=""; continue; }
+
+        const pile=p.pile, pileCount=pile.length;
+        const rawTopCard=topCardOfPlayer(i);
+        const hasTop=rawTopCard!==null && rawTopCard!==undefined;
+        const topCardRank=hasTop?RANK_NAMES[getRank(rawTopCard)] : "";
+        const topCardSuit=hasTop?SUIT_NAMES[getSuit(rawTopCard)] : "";
+        const topCardStr=hasTop?(topCardRank+topCardSuit):"—";
+
+        const isCurrentTurn=(gameState.mainStage!=="phase2Over" && i===current);
+
+        let cls="player player-"+i;
+        if(isCurrentTurn) cls+=" current";
+        if(isPhase1 && globalDropNow) cls+=" dropTargetHint";
+        if(myPlayerIndex===i) cls+=" youAreHere";
+        el.className=cls;
+
+        let headerTags="";
+        if(isCurrentTurn && gameState.mainStage!=="phase2Over"){ headerTags+='<span class="tag">Eilė</span>'; }
+        if(!p.canCallFoul && gameState.mainStage==="phase1"){ headerTags+='<span class="muteTag">Mute</span>'; }
+        if(myPlayerIndex===i){ headerTags+='<span class="youTag">TU</span>'; }
+
+        let badgeHtml="";
+        if(isPhase1){
+            const isPunishableNow=gameState.cheatWindowOpen && gameState.cheaterIndex===i;
+            const badgeClass="cheatBadge "+(isPunishableNow?"active":"inactive");
+            const badgeOnclick=`tryCallFoul(${current}, ${i})`;
+            badgeHtml=`<div class="${badgeClass}" onclick="${badgeOnclick}">Šaukti baudą</div>`;
+        }
+
+        let draggableAttrs="";
+        if(isPhase1 && !gameState.penalty.active && myPlayerIndex===i && i===current && gameState.phase==="preDrawOrTop" && pileCount>0){
+            draggableAttrs=`draggable="true" ondragstart="handleDragStartFromTop(event, ${i})" ondragend="handleDragEnd(event)"`;
+        }
+
+        let dropAttrs="";
+        if(isPhase1 && globalDropNow){
+            dropAttrs=`ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${i})"`;
+        }
+
+        let handHtml="";
+        if(isPhase2){
+            if(myPlayerIndex===i){
+                const canPlayNow=(i===current && gameState.mainStage==="phase2");
+                let h='<div class="playerHandRow">';
+                for(let idx=0; idx<pile.length; idx++){
+                    const c=pile[idx], r=RANK_NAMES[getRank(c)], s=SUIT_NAMES[getSuit(c)];
+                    let clickableClass="", clickAttr="";
+                    if(canPlayNow && isCardLegalInPhase2(c, i)){ clickableClass=" clickable"; clickAttr=`onclick="phase2PlayCard(${idx})"`; }
+                    h+=`<div class="miniCard${clickableClass}" ${clickAttr}><div class="rank">${r}</div><div class="suit">${s}</div></div>`;
+                }
+                h+="</div>"; handHtml=h;
+            } else { handHtml=""; }
+        }
+
+        let infoHtml="";
+        if(isPhase1){
+            infoHtml=`<div class="pileInfo">Viršutinė korta:<br><strong>${topCardStr}</strong><br>Kortų iš viso: ${pileCount}</div>`;
+        } else {
+            infoHtml=`<div class="pileInfo">Kortų liko: <strong>${pileCount}</strong></div>`;
+        }
+
+        let previewHtml="";
+        if(isPhase1){
+            previewHtml=`<div class="cardPreview" ${dropAttrs} ${draggableAttrs}><div class="rank">${topCardRank}</div><div class="suit">${topCardSuit}</div></div>`;
+        } else {
+            previewHtml=``;
+        }
+
+        el.innerHTML = `${badgeHtml}
+            <h2><span>${p.name}</span>${headerTags}</h2>
+            ${infoHtml}
+            ${previewHtml}
+            ${handHtml}`;
+    }
+}
+
+function renderCenter(){
+    const deckDiv=document.getElementById("deckAndDrawn");
+    const actionTitleDiv=document.getElementById("actionTitle");
+    const buttonsDiv=document.getElementById("buttonRow");
+    buttonsDiv.innerHTML="";
+
+    if(gameState.mainStage==="phase1"){
+        let canClickDeck=false;
+        if(!gameState.penalty.active && gameState.phase==="preDrawOrTop" && gameState.phase!=="gameOver" && myPlayerIndex===gameState.currentPlayer){
+            canClickDeck=true;
+        }
+
+        const deckClickableClass="fauxCardBack"+(canClickDeck?" drawAllowed":"");
+        const deckOnclick=canClickDeck ? `onclick="drawFromDeck()"` : "";
+
+        let deckHtml=`
+            <div style="display:flex;flex-direction:column;align-items:center;">
+                <div class="${deckClickableClass}" ${deckOnclick}>
+                    <div>Kaladė</div>
+                </div>
+                <div class="stackInfo">
+                    Liko: ${gameState.deck.length}${canClickDeck ? "<br>(Spausk, kad trauktum)" : ""}
+                </div>
+            </div>
+        `;
+
+        if(gameState.drawnCard!==null && gameState.phase==="awaitPlacement"){
+            const r=RANK_NAMES[getRank(gameState.drawnCard)];
+            const s=SUIT_NAMES[getSuit(gameState.drawnCard)];
+            const dragAttrs=(!gameState.penalty.active && myPlayerIndex===gameState.currentPlayer)
+                ? `draggable="true" ondragstart="handleDragStartDrawn(event)" ondragend="handleDragEnd(event)"`
+                : ``;
+
+            deckHtml += `
+            <div style="display:flex;flex-direction:column;align-items:center;">
+                <div class="drawnCardDraggable" ${dragAttrs}>
+                    <div class="rank">${r}</div>
+                    <div class="suit">${s}</div>
+                </div>
+                <div class="stackInfo">Temk prie žaidėjo</div>
+            </div>
+            `;
+        }
+
+        deckDiv.innerHTML=deckHtml;
+        renderPhase1ActionText(actionTitleDiv);
+
+    } else if (gameState.mainStage==="phase2" || gameState.mainStage==="phase2Over"){
+        renderPhase2Center(deckDiv, actionTitleDiv, buttonsDiv);
+    }
+}
+function renderPhase1ActionText(actionTitleDiv){
+    if(gameState.phase==="preDrawOrTop"){
+        const actor=gameState.currentPlayer;
+        const canTop=hasLegalTopMove(actor);
+        if(gameState.penalty.active){ actionTitleDiv.textContent="Vykdoma bauda. Pasirinkite kortą, kurią atiduosite sukčiui."; return; }
+        if(canTop){
+            actionTitleDiv.textContent="Turi mesti savo viršūnės kortą ant KITO žaidėjo (jei tinka, +1 taisyklė). Jei po to nauja viršūnė vėl tinka – turi mesti ir ją. Traukti iš kaladės galėsi tik tada, kai jau nebebus kur mesti.";
+        } else {
+            actionTitleDiv.textContent="Nebeturi kam užmesti viršūnės. Spausk kaladę ir trauk naują kortą. Ištraukta korta atsiras čia ir ją nutempsi ant žaidėjo.";
+        }
+    } else if (gameState.phase==="awaitPlacement"){
+        if(gameState.penalty.active){ actionTitleDiv.textContent="Vykdoma bauda. Žaidimas sustabdytas."; return; }
+        const cardStr=gameState.drawnCard!=null ? cardToString(gameState.drawnCard) : "";
+        actionTitleDiv.textContent="Tempk ištrauktą kortą "+cardStr+" ant žaidėjo krūvos. Jei padėsi blogai – galima šaukti baudą. Jeigu korta tiko (+1 taisyklė), po padėjimo tęsi savo ėjimą. Jei ne – ėjimas pereina kitam žaidėjui.";
+    } else if (gameState.phase==="gameOver"){
+        const resultsHtml=renderResultsTableHtml();
+        actionTitleDiv.innerHTML=`Kaladė baigėsi. Pirmos fazės rezultatai:<br><br>${resultsHtml}<br>
+            <button class="smallBtn" onclick="enterPhase2()">Pradėti 2 fazę →</button>
+            <button class="smallBtn" style="margin-left:.5rem" onclick="hostNewGame()">Pradėti viską iš naujo</button>`;
+    }
+}
+function renderResultsTableHtml(){
+    let rows="";
+    for(let i=0;i<gameState.players.length;i++){
+        const p=gameState.players[i], pileCount=p.pile.length;
+        const top=topCardOfPlayer(i);
+        const hasTop=top!==null && top!==undefined;
+        const topStr=hasTop?cardToString(top):"—";
+        rows+=`<tr><td>${p.name}</td><td>${pileCount}</td><td>${topStr}</td></tr>`;
+    }
+    return `
+    <table class="resultsTable" style="width:100%;font-size:.8rem;color:var(--text-main);border-collapse:collapse;">
+        <thead>
+            <tr style="color:var(--text-dim);font-weight:500;border-bottom:1px solid var(--panel-border);">
+                <th style="text-align:left;">Žaidėjas</th>
+                <th style="text-align:left;">Kortų kiekis</th>
+                <th style="text-align:left;">Viršutinė korta</th>
+            </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+    </table>`;
+}
+
+/* ----- FAZĖ 2 RENDER ----- */
+function renderPhase2Center(deckDiv, actionTitleDiv, buttonsDiv){
+    let tableHtml=`
+        <div style="text-align:center;font-size:.8rem;color:var(--text-dim);width:100%;">
+            <div style="margin-bottom:.5rem;font-weight:600;color:var(--text-main);">Fazė 2</div>
+            <div>Kozeris: <strong>${gameState.trumpSuit !== null ? SUIT_NAMES[gameState.trumpSuit] : "–"}</strong></div>
+        </div>
+    `;
+    if(gameState.trickCards.length>0){
+        tableHtml+=`<div class="tableRow">`;
+        for(const tc of gameState.trickCards){
+            const r=RANK_NAMES[getRank(tc.card)], s=SUIT_NAMES[getSuit(tc.card)];
+            tableHtml+=`
+                <div class="miniCard">
+                    <div class="rank">${r}</div>
+                    <div class="suit">${s}</div>
+                    <div style="font-size:.5rem;color:#000;opacity:.7;margin-top:.2rem;">
+                        ${gameState.players[tc.player].name}
+                    </div>
+                </div>`;
+        }
+        tableHtml+=`</div>`;
+    } else {
+        tableHtml+=`<div class="tableRow" style="color:var(--text-dim);font-size:.7rem;">(Stalas tuščias – pradėk naują kortą)</div>`;
+    }
+
+    if(gameState.mainStage==="phase2Over"){
+        let loserText="—";
+        if(gameState.loserIdx!==null) loserText=gameState.players[gameState.loserIdx].name;
+        actionTitleDiv.innerHTML=`Žaidimas baigtas.<br>Pralaimėtojas: <strong>${loserText}</strong><br><br>
+            <button class="smallBtn" onclick="hostNewGame()">Pradėti viską iš naujo</button>`;
+        deckDiv.innerHTML=tableHtml; return;
+    }
+
+    deckDiv.innerHTML=tableHtml;
+
+    if(myPlayerIndex===gameState.currentPlayer){
+        const canPlay=canPlayerPlayAnyLegalCard(myPlayerIndex);
+        if(canPlay){
+            actionTitleDiv.textContent="Tavo eilė. Paspausk kortą iš savo rankos, kuri atitinka taisykles.";
+        } else {
+            actionTitleDiv.textContent="Tavo eilė. Neturi legalaus ėjimo – gali mesti apatinę kortą.";
+            buttonsDiv.innerHTML=`<button class="smallBtn" onclick="phase2ForceBottomPlay()">Negaliu – mesti apatinę</button>`;
+        }
+    } else {
+        const cp=gameState.currentPlayer;
+        actionTitleDiv.textContent="Laukia "+gameState.players[cp].name+" ėjimo.";
+    }
+}
+
+function renderLog(){
+    const logDiv=document.getElementById("logArea");
+    logDiv.innerHTML=gameState.log.slice().reverse().map(line=>`<div><strong>•</strong> ${line}</div>`).join("");
+}
+
+/* BAUDOS MODALAS (tik fazė 1, tik donorui) */
+function renderPenaltyOverlay(){
+    const outer=document.getElementById("penaltyOverlayOuter");
+    const title=document.getElementById("penaltyTitle");
+    const desc=document.getElementById("penaltyDesc");
+    const row=document.getElementById("penaltyCardsRow");
+    const footer=document.getElementById("penaltyInfoFooter");
+
+    if(gameState.mainStage!=="phase1"){ outer.style.display="none"; return; }
+    if(!gameState.penalty.active){ outer.style.display="none"; return; }
+    if(skipIfDonorCannotGive()) return;
+    if(!gameState.penalty.active){ outer.style.display="none"; return; }
+
+    const donors=gameState.penalty.donors, step=gameState.penalty.step;
+    if(step>=donors.length){ outer.style.display="none"; return; }
+
+    const donorIdx=donors[step];
+    const donor=gameState.players[donorIdx];
+    const cheater=gameState.players[gameState.penalty.cheater];
+
+    if(myPlayerIndex!==donorIdx){ outer.style.display="none"; return; }
+
+    outer.style.display="flex";
+    title.textContent="Bauda! Kortą turi atiduoti: "+donor.name;
+    desc.textContent="Pasirink, kurią kortą atiduosi "+cheater.name+". Negalima atiduoti viršutinės kortos.";
+
+    const donorPile=donor.pile;
+    const topIndex=donorPile.length-1;
+    let cardsHTML="";
+    for(let i=0;i<donorPile.length;i++){
+        if(i===topIndex) continue;
+        const c=donorPile[i], r=RANK_NAMES[getRank(c)], s=SUIT_NAMES[getSuit(c)];
+        cardsHTML+=`<div class="miniCard choiceCard" onclick="penaltySelectCard(${i})"><div class="rank">${r}</div><div class="suit">${s}</div></div>`;
+    }
+    row.innerHTML=cardsHTML;
+    footer.textContent="Turi bent 2 kortas, todėl privalai atiduoti vieną kortą (bet ne viršūnę).";
+}
+
+/* ============================
+   PRISIJUNGIMAS
+   ============================ */
+function showJoinScreen(){ document.getElementById("joinScreen").style.display="block"; document.getElementById("gameWrapper").style.display="none"; }
+function showGameScreen(){ document.getElementById("joinScreen").style.display="none"; document.getElementById("gameWrapper").style.display="block"; }
+
+function hostNewGame(){
+    const nameInput=document.getElementById("playerNameInput");
+    myPlayerName = nameInput?.value.trim() || "Žaidėjas 1";
+
+    if(myPlayerIndex===null){
+        myPlayerIndex=0;
+        announceRole();
+    }
+
+    beginGame(4);
+    if(gameState.players[0]) gameState.players[0].name=myPlayerName;
+
+    showGameScreen();
+    renderAll();
+}
+
+function joinAsPlayer(idx){
+    const nameInput=document.getElementById("playerNameInput");
+    myPlayerName = nameInput?.value.trim() || ("Žaidėjas "+(idx+1));
+
+    myPlayerIndex=idx;
+    announceRole();
+
+    // NAUJA: paprašom serverio būsenos (jei hostas jau pradėjo žaidimą)
+    if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "requestState" }));
+    }
+
+    if(gameState.players[idx]){
+        gameState.players[idx].name=myPlayerName;
+        gameState.version++; broadcastState();
+    }
+
+    showGameScreen();
+    renderAll();
+}
+
+/* start */
+showJoinScreen();
+renderAll();
+
+/* ======== FUNKCIJŲ EKSPORTAS Į window ======== */
+window.hostNewGame = hostNewGame;
+window.joinAsPlayer = joinAsPlayer;
+
+window.drawFromDeck = drawFromDeck;
+window.placeDrawnCardOnTarget = placeDrawnCardOnTarget;
+window.placeTopCardOnTarget = placeTopCardOnTarget;
+
+window.handleDragStartDrawn = handleDragStartDrawn;
+window.handleDragStartFromTop = handleDragStartFromTop;
+window.handleDragEnd = handleDragEnd;
+window.handleDragOver = handleDragOver;
+window.handleDragLeave = handleDragLeave;
+window.handleDrop = handleDrop;
+
+window.tryCallFoul = tryCallFoul;
+window.penaltySelectCard = penaltySelectCard;
+
+window.enterPhase2 = enterPhase2;
+window.phase2PlayCard = phase2PlayCard;
+window.phase2ForceBottomPlay = phase2ForceBottomPlay;
+</script>
+</body>
+</html>
